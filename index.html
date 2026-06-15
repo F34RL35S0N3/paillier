@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulator Kriptografi Paillier</title>
+    <style>
+        :root {
+            --bg-color: #050b14;
+            --panel-bg: #0b1528;
+            --text-main: #c7d2fe;
+            --text-glow: #00f2fe;
+            --border-color: #1e3a8a;
+            --btn-bg: #0ea5e9;
+            --btn-hover: #0284c7;
+            --accent: #38bdf8;
+            --step-bg: #081121;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3 {
+            color: var(--text-glow);
+            text-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+            text-align: center;
+        }
+
+        .section {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            color: var(--accent);
+            min-width: 120px;
+        }
+
+        input[type="number"], input[type="text"] {
+            background-color: #030712;
+            border: 1px solid var(--border-color);
+            color: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            flex-grow: 1;
+            font-family: monospace;
+            font-size: 16px;
+        }
+
+        input[type="number"]:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--text-glow);
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.4);
+        }
+
+        button {
+            background-color: var(--btn-bg);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--btn-hover);
+            box-shadow: 0 0 15px rgba(14, 165, 233, 0.6);
+        }
+
+        .result-box {
+            background-color: rgba(30, 58, 138, 0.2);
+            border-left: 4px solid var(--accent);
+            padding: 15px;
+            margin-top: 15px;
+            font-family: monospace;
+            word-break: break-all;
+        }
+
+        .step-box {
+            background-color: var(--step-bg);
+            border: 1px dashed var(--accent);
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #93c5fd;
+        }
+
+        .highlight {
+            color: #fde047;
+            font-weight: bold;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Simulator Kriptografi Paillier</h1>
+    <p style="text-align: center;">Demonstrasi Pembangkitan Kunci, Enkripsi, Dekripsi, dan Sifat Homomorfik Aditif.</p>
+
+    <div class="section">
+        <h2>1. Pembangkitan Kunci (Key Generation)</h2>
+        <div class="input-group">
+            <label for="p-val">Prima p:</label>
+            <input type="number" id="p-val" value="11">
+        </div>
+        <div class="input-group">
+            <label for="q-val">Prima q:</label>
+            <input type="number" id="q-val" value="13">
+        </div>
+        <button onclick="generateKeys()">Bangkitkan Kunci</button>
+        
+        <div id="key-results" class="result-box" style="display:none;">
+            <p><strong>Modulus N (p * q):</strong> <span id="res-n"></span></p>
+            <p><strong>N²:</strong> <span id="res-n2"></span></p>
+            <p><strong>Lambda λ (lcm(p-1, q-1)):</strong> <span id="res-lambda"></span></p>
+            <p><strong>Generator g (N + 1):</strong> <span id="res-g"></span></p>
+            <div class="step-box" id="step-mu"></div>
+            <p><strong>Mu μ:</strong> <span id="res-mu"></span></p>
+            <hr style="border-color: #1e3a8a;">
+            <p>Kunci Publik (N, g): <span class="highlight" id="pub-key"></span></p>
+            <p>Kunci Privat (λ, μ): <span class="highlight" id="priv-key"></span></p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>2. Enkripsi (Encryption)</h2>
+        <p style="font-size: 14px; color: #94a3b8;">Rumus: c = (g<sup>m</sup> * r<sup>N</sup>) mod N²</p>
+        
+        <h3>Pesan Pertama</h3>
+        <div class="input-group">
+            <label for="m1-val">Pesan m1:</label>
+            <input type="number" id="m1-val" value="15">
+        </div>
+        <div class="input-group">
+            <label for="r1-val">Acak r1:</label>
+            <input type="number" id="r1-val" value="7">
+        </div>
+        <button onclick="encryptM1()">Enkripsi Pesan 1</button>
+        <div id="c1-result" class="result-box" style="display:none;">
+            <div class="step-box" id="step-c1"></div>
+            <p><strong>Ciphertext c1:</strong> <span class="highlight" id="res-c1"></span></p>
+        </div>
+
+        <h3>Pesan Kedua</h3>
+        <div class="input-group">
+            <label for="m2-val">Pesan m2:</label>
+            <input type="number" id="m2-val" value="20">
+        </div>
+        <div class="input-group">
+            <label for="r2-val">Acak r2:</label>
+            <input type="number" id="r2-val" value="3">
+        </div>
+        <button onclick="encryptM2()">Enkripsi Pesan 2</button>
+        <div id="c2-result" class="result-box" style="display:none;">
+            <div class="step-box" id="step-c2"></div>
+            <p><strong>Ciphertext c2:</strong> <span class="highlight" id="res-c2"></span></p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>3. Sifat Homomorfik & Dekripsi</h2>
+        <p style="font-size: 14px; color: #94a3b8;">Sifat Homomorfik Aditif: Perkalian ciphertext menghasilkan penjumlahan pesan asli.</p>
+        <button onclick="calculateHomomorphic()">Hitung (c1 * c2) mod N²</button>
+        <div id="homo-result" class="result-box" style="display:none;">
+            <div class="step-box" id="step-chomo"></div>
+            <p><strong>Ciphertext Gabungan (c_homo):</strong> <span class="highlight" id="res-chomo"></span></p>
+        </div>
+
+        <h3 style="margin-top: 20px;">Dekripsi</h3>
+        <p style="font-size: 14px; color: #94a3b8;">Rumus: m = ( L(c<sup>λ</sup> mod N²) * μ ) mod N</p>
+        <button onclick="decryptHomomorphic()" style="background-color: #8b5cf6;">Dekripsi Ciphertext Gabungan</button>
+        <div id="dec-result" class="result-box" style="display:none;">
+            <div class="step-box" id="step-dec"></div>
+            <p><strong>Hasil Dekripsi m:</strong> <span class="highlight" id="res-dec"></span></p>
+            <p style="color: #4ade80; margin-top: 10px; font-weight: bold;">Verifikasi: m1 + m2 = <span id="res-check"></span></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Fungsi dasar Kriptografi BigInt
+    const gcd = (a, b) => b === 0n ? a : gcd(b, a % b);
+    const lcm = (a, b) => (a * b) / gcd(a, b);
+    
+    const modPow = (base, exp, mod) => {
+        let res = 1n;
+        base = base % mod;
+        while (exp > 0n) {
+            if (exp % 2n === 1n) res = (res * base) % mod;
+            exp = exp / 2n;
+            base = (base * base) % mod;
+        }
+        return res;
+    };
+
+    const modInverse = (a, m) => {
+        let m0 = m, y = 0n, x = 1n;
+        if (m === 1n) return 0n;
+        while (a > 1n) {
+            let q = a / m;
+            let t = m;
+            m = a % m;
+            a = t;
+            t = y;
+            y = x - q * y;
+            x = t;
+        }
+        if (x < 0n) x += m0;
+        return x;
+    };
+
+    const L = (x, n) => (x - 1n) / n;
+
+    // Variabel Global
+    let N, N2, lambda, g, mu;
+    let c1, c2, c_homo;
+
+    function generateKeys() {
+        try {
+            let p = BigInt(document.getElementById('p-val').value);
+            let q = BigInt(document.getElementById('q-val').value);
+            
+            N = p * q;
+            N2 = N * N;
+            lambda = lcm(p - 1n, q - 1n);
+            g = N + 1n; 
+
+            let u = modPow(g, lambda, N2);
+            let l_val = L(u, N);
+            mu = modInverse(l_val, N);
+
+            document.getElementById('res-n').innerText = N;
+            document.getElementById('res-n2').innerText = N2;
+            document.getElementById('res-lambda').innerText = lambda;
+            document.getElementById('res-g').innerText = g;
+            document.getElementById('res-mu').innerText = mu;
+            
+            document.getElementById('step-mu').innerHTML = `
+                <b>Langkah mencari μ:</b><br>
+                1. Hitung u = g<sup>λ</sup> mod N² = ${g}<sup>${lambda}</sup> mod ${N2} = ${u}<br>
+                2. Hitung L(u) = (u - 1) / N = (${u} - 1) / ${N} = ${l_val}<br>
+                3. Hitung μ = L(u)<sup>-1</sup> mod N = invers dari ${l_val} mod ${N} = ${mu}
+            `;
+
+            document.getElementById('pub-key').innerText = `(${N}, ${g})`;
+            document.getElementById('priv-key').innerText = `(${lambda}, ${mu})`;
+            
+            document.getElementById('key-results').style.display = 'block';
+        } catch (e) {
+            alert("Harap masukkan bilangan bulat yang valid.");
+        }
+    }
+
+    function encryptM1() {
+        if(!N) return alert("Bangkitkan kunci terlebih dahulu!");
+        let m = BigInt(document.getElementById('m1-val').value);
+        let r = BigInt(document.getElementById('r1-val').value);
+        
+        let gm = modPow(g, m, N2);
+        let rn = modPow(r, N, N2);
+        c1 = (gm * rn) % N2;
+        
+        document.getElementById('step-c1').innerHTML = `
+            <b>Langkah Enkripsi c1:</b><br>
+            1. Hitung g<sup>m</sup> mod N² = ${g}<sup>${m}</sup> mod ${N2} = ${gm}<br>
+            2. Hitung r<sup>N</sup> mod N² = ${r}<sup>${N}</sup> mod ${N2} = ${rn}<br>
+            3. Hitung c1 = (g<sup>m</sup> * r<sup>N</sup>) mod N² = (${gm} * ${rn}) mod ${N2} = ${c1}
+        `;
+
+        document.getElementById('res-c1').innerText = c1;
+        document.getElementById('c1-result').style.display = 'block';
+    }
+
+    function encryptM2() {
+        if(!N) return alert("Bangkitkan kunci terlebih dahulu!");
+        let m = BigInt(document.getElementById('m2-val').value);
+        let r = BigInt(document.getElementById('r2-val').value);
+        
+        let gm = modPow(g, m, N2);
+        let rn = modPow(r, N, N2);
+        c2 = (gm * rn) % N2;
+        
+        document.getElementById('step-c2').innerHTML = `
+            <b>Langkah Enkripsi c2:</b><br>
+            1. Hitung g<sup>m</sup> mod N² = ${g}<sup>${m}</sup> mod ${N2} = ${gm}<br>
+            2. Hitung r<sup>N</sup> mod N² = ${r}<sup>${N}</sup> mod ${N2} = ${rn}<br>
+            3. Hitung c2 = (g<sup>m</sup> * r<sup>N</sup>) mod N² = (${gm} * ${rn}) mod ${N2} = ${c2}
+        `;
+
+        document.getElementById('res-c2').innerText = c2;
+        document.getElementById('c2-result').style.display = 'block';
+    }
+
+    function calculateHomomorphic() {
+        if(!c1 || !c2) return alert("Harap enkripsi Pesan 1 dan Pesan 2 terlebih dahulu!");
+        
+        c_homo = (c1 * c2) % N2;
+        
+        document.getElementById('step-chomo').innerHTML = `
+            <b>Langkah Homomorfik (Penjumlahan via Perkalian Ciphertext):</b><br>
+            c_homo = (c1 * c2) mod N² = (${c1} * ${c2}) mod ${N2} = ${c_homo}
+        `;
+
+        document.getElementById('res-chomo').innerText = c_homo;
+        document.getElementById('homo-result').style.display = 'block';
+    }
+
+    function decryptHomomorphic() {
+        if(!c_homo) return alert("Hitung homomorfik terlebih dahulu!");
+        
+        let u = modPow(c_homo, lambda, N2);
+        let l_val = L(u, N);
+        let m_dec = (l_val * mu) % N;
+        
+        document.getElementById('step-dec').innerHTML = `
+            <b>Langkah Dekripsi:</b><br>
+            1. Hitung u = c<sup>λ</sup> mod N² = ${c_homo}<sup>${lambda}</sup> mod ${N2} = ${u}<br>
+            2. Hitung L(u) = (u - 1) / N = (${u} - 1) / ${N} = ${l_val}<br>
+            3. Hitung Plaintext m = (L(u) * μ) mod N = (${l_val} * ${mu}) mod ${N} = ${m_dec}
+        `;
+
+        let m1 = parseInt(document.getElementById('m1-val').value);
+        let m2 = parseInt(document.getElementById('m2-val').value);
+        let expected = m1 + m2;
+
+        document.getElementById('res-dec').innerText = m_dec;
+        document.getElementById('res-check').innerText = expected;
+        document.getElementById('dec-result').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
